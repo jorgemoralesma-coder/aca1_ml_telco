@@ -1,7 +1,16 @@
 import streamlit as st
 import pandas as pd
 import numpy as np
-import joblib
+
+from sklearn.model_selection import train_test_split
+from sklearn.compose import ColumnTransformer
+from sklearn.pipeline import Pipeline
+from sklearn.preprocessing import OneHotEncoder, StandardScaler
+from sklearn.impute import SimpleImputer
+from sklearn.linear_model import LogisticRegression
+from sklearn.ensemble import RandomForestClassifier
+from sklearn.neural_network import MLPClassifier
+from sklearn.metrics import accuracy_score, precision_score, recall_score, f1_score, roc_auc_score
 
 # Configuración de la página
 st.set_page_config(
@@ -10,10 +19,73 @@ st.set_page_config(
     layout="wide"
 )
 
-# Cargar los modelos y métricas entrenados
+# Entrenar y cachear los modelos (evita errores de versión de joblib/pickle)
 @st.cache_resource
 def cargar_artefactos():
-    return joblib.load("telco_churn_models.joblib")
+    df = pd.read_csv("WA_Fn-UseC_-Telco-Customer-Churn.csv")
+    df_clean = df.copy()
+    df_clean["TotalCharges"] = pd.to_numeric(df_clean["TotalCharges"], errors="coerce").fillna(0)
+    df_clean = df_clean.drop(columns=["customerID"])
+
+    service_cols = [
+        "PhoneService", "MultipleLines", "OnlineSecurity", "OnlineBackup",
+        "DeviceProtection", "TechSupport", "StreamingTV", "StreamingMovies"
+    ]
+    df_clean["num_services"] = df_clean[service_cols].apply(lambda r: (r == "Yes").sum(), axis=1)
+    df_clean["avg_monthly_spend"] = np.where(
+        df_clean["tenure"] > 0,
+        df_clean["TotalCharges"] / df_clean["tenure"],
+        df_clean["MonthlyCharges"]
+    )
+    df_clean["tenure_group"] = pd.cut(
+        df_clean["tenure"],
+        bins=[-1, 12, 24, 48, 72],
+        labels=["0-12m", "13-24m", "25-48m", "49-72m"]
+    ).astype(str)
+
+    df_clean["Churn"] = df_clean["Churn"].map({"Yes": 1, "No": 0})
+    X = df_clean.drop(columns=["Churn"])
+    y = df_clean["Churn"]
+
+    num_cols = X.select_dtypes(include=["int64", "float64"]).columns.tolist()
+    cat_cols = X.select_dtypes(include=["object", "category"]).columns.tolist()
+
+    X_train, X_test, y_train, y_test = train_test_split(
+        X, y, test_size=0.20, random_state=42, stratify=y
+    )
+
+    preprocessor = ColumnTransformer(transformers=[
+        ("num", Pipeline([("imputer", SimpleImputer(strategy="median")), ("scaler", StandardScaler())]), num_cols),
+        ("cat", Pipeline([("imputer", SimpleImputer(strategy="most_frequent")), ("onehot", OneHotEncoder(handle_unknown="ignore"))]), cat_cols)
+    ])
+
+    models = {
+        "Regresión Logística": LogisticRegression(max_iter=1000, class_weight="balanced", random_state=42),
+        "Random Forest": RandomForestClassifier(n_estimators=300, max_depth=10, class_weight="balanced", random_state=42, n_jobs=-1),
+        "Red Neuronal (MLP)": MLPClassifier(hidden_layer_sizes=(64, 32), activation="relu", alpha=0.01, max_iter=300, early_stopping=True, random_state=42)
+    }
+
+    trained_pipelines = {}
+    results = []
+
+    for name, model in models.items():
+        pipe = Pipeline([("preprocessor", preprocessor), ("model", model)])
+        pipe.fit(X_train, y_train)
+        trained_pipelines[name] = pipe
+
+        y_pred = pipe.predict(X_test)
+        y_proba = pipe.predict_proba(X_test)[:, 1]
+        results.append({
+            "Modelo": name,
+            "Accuracy": accuracy_score(y_test, y_pred),
+            "Precision": precision_score(y_test, y_pred),
+            "Recall": recall_score(y_test, y_pred),
+            "F1-Score": f1_score(y_test, y_pred),
+            "ROC-AUC": roc_auc_score(y_test, y_proba)
+        })
+
+    metrics_df = pd.DataFrame(results).sort_values(by="ROC-AUC", ascending=False).reset_index(drop=True)
+    return {"pipelines": trained_pipelines, "metrics": metrics_df}
 
 artifacts = cargar_artefactos()
 pipelines = artifacts["pipelines"]
