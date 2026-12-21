@@ -101,10 +101,10 @@ st.markdown(
 st.markdown(
     "**Integrantes: **" 
     "* Mariana Casanova"
-    * Karen Tafur
-    * Jorge Toquica
-    * Andres Rodriguez
-    * Jorge Morales
+    "* Karen Tafur"
+    "* Jorge Toquica"
+    "* Andres Rodriguez"
+    "* Jorge Morales"
     
 )
 
