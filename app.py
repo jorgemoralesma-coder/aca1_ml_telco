@@ -101,11 +101,11 @@ st.markdown(
 st.markdown("""
         **Integrantes:**
 
-            * Mariana Casanova
-            * Karen Tafur
-            * Jorge Toquica
-            * Andres Rodriguez
-            * Jorge Morales
+            - Mariana Casanova
+            - Karen Tafur
+            - Jorge Toquica
+            - Andres Rodriguez
+            - Jorge Morales
 """)
 
 # Barra lateral con los datos del cliente
