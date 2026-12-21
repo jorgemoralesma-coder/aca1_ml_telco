@@ -98,6 +98,15 @@ st.markdown(
     "(**Regresión Logística**, **Random Forest** y **Red Neuronal MLP**) para estimar "
     "la probabilidad de abandono de un cliente."
 )
+st.markdown(
+    "**Integrantes: ** "
+    "* Mariana Casanova"
+    "* Karen Tafur"
+    "* Jorge Toquica"
+    "* Andres Rodriguez"
+    "* Jorge Morales"
+    "la probabilidad de abandono de un cliente."
+)
 
 # Barra lateral con los datos del cliente
 st.sidebar.header("🧾 Datos del Cliente")
