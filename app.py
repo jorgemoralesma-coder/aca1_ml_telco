@@ -104,7 +104,7 @@ st.markdown(
     * Karen Tafur
     * Jorge Toquica
     * Andres Rodriguez
-    * Jorge Morales"
+    * Jorge Morales
     
 )
 
