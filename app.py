@@ -99,7 +99,7 @@ st.markdown(
     "la probabilidad de abandono de un cliente."
 )
 st.markdown(
-    "**Integrantes: **" 
+    "**Integrantes:**" 
     "* Mariana Casanova"
     "* Karen Tafur"
     "* Jorge Toquica"
